@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimPulse — Architecture &amp; Flow Diagrams</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0b0f1a; --panel-bg:#11182a; --border:#243049; --text:#e8edf7; --muted:#93a0bf; --accent:#5b8def; --accent-ink:#0b0f1a; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f4f6fb; --panel-bg:#ffffff; --border:#d7deed; --text:#141a2b; --muted:#566283; --accent:#2f5fd8; --accent-ink:#ffffff; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  body { display:flex; flex-direction:column; }
+  header { padding:18px 24px 14px; border-bottom:1px solid var(--border); }
+  header h1 { margin:0 0 4px; font-size:1.25rem; font-weight:650; letter-spacing:-0.01em; }
+  header p { margin:0; color:var(--muted); font-size:0.88rem; max-width:920px; line-height:1.45; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; padding:10px 24px; border-bottom:1px solid var(--border); background:var(--panel-bg); }
+  nav.groups { padding-top:12px; }
+  nav button { appearance:none; border:1px solid var(--border); background:transparent; color:var(--text);
+    padding:7px 13px; border-radius:999px; font-size:0.8rem; font-weight:560; cursor:pointer; white-space:nowrap;
+    transition:background .15s ease, color .15s ease, border-color .15s ease; }
+  nav button:hover { border-color:var(--accent); }
+  nav button.active { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  nav.diagrams button { font-weight:500; font-size:0.78rem; }
+  .panel-note { padding:10px 24px; font-size:0.8rem; color:var(--muted); border-bottom:1px solid var(--border); display:flex; gap:16px; align-items:center; }
+  .panel-note a { color:var(--accent); white-space:nowrap; }
+  main { flex:1 1 auto; position:relative; min-height:0; }
+  iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:var(--panel-bg); }
+  footer { padding:8px 24px; font-size:0.72rem; color:var(--muted); border-top:1px solid var(--border); }
+  footer code { font-size:0.7rem; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>ClaimPulse — Architecture &amp; Flow Diagrams</h1>
+    <p>Five Spring Boot microservices, an Angular 22 + NgXs frontend, PostgreSQL, Redis and Kafka, shipped through GitHub Actions and JFrog to Kubernetes in test, pre-prod and prod. Pick a group, then a diagram.</p>
+  </header>
+  <nav class="groups" id="groups"></nav>
+  <nav class="diagrams" id="diagrams"></nav>
+  <div class="panel-note"><span id="note"></span><a id="open" target="_blank" rel="noopener">Open in new tab ↗</a></div>
+  <main><iframe id="frame" title="Diagram"></iframe></main>
+  <footer>
+    Each diagram is a standalone file in <code>docs/architecture/</code>. If a panel is blank when opened via <code>file://</code>,
+    open the diagram file directly. Deep link to any diagram with <code>#&lt;file-name&gt;</code>, e.g. <code>#auth-login-lockout</code>.
+  </footer>
+<script>
+  var GROUPS = [{"id": "overview", "title": "Overview", "diagrams": [{"file": "system-context", "n": 1, "title": "System context", "note": "Every building block of ClaimPulse and who talks to whom: browser, gateway, five services, databases, Redis, Kafka, observability."}, {"file": "service-communication", "n": 2, "title": "Microservice communication", "note": "Every REST route and Kafka topic between the five services; JWKS keys are cached, not called per request."}, {"file": "approve-claim-sequence", "n": 3, "title": "One action end to end: approve a claim", "note": "An approval travels gateway, claims-service, one DB transaction with the outbox, Kafka, audit-service and SSE to other browsers."}]}, {"id": "auth", "title": "Authentication", "diagrams": [{"file": "auth-register", "n": 4, "title": "Register", "note": "Validation, BCrypt hashing, default ANALYST role and a UserRegistered event in one transaction."}, {"file": "auth-login-lockout", "n": 5, "title": "Login with lockout", "note": "RS256 access token for 15 minutes, refresh token in an HttpOnly cookie, lock after 5 failed attempts."}, {"file": "auth-refresh-rotation", "n": 6, "title": "Refresh token rotation and theft detection", "note": "Every refresh issues a new token; reusing an old one revokes the whole token family."}, {"file": "auth-jwks-verification", "n": 7, "title": "Token verification with JWKS", "note": "Gateway and services verify JWTs with cached public keys, never calling user-service per request."}, {"file": "auth-logout", "n": 8, "title": "Logout", "note": "The refresh token is revoked and the cookie cleared; the access token expires on its own within 15 minutes."}]}, {"id": "internals", "title": "Service internals", "diagrams": [{"file": "service-layers", "n": 9, "title": "Layers inside a service", "note": "api, application, domain and infrastructure; dependencies point inward."}, {"file": "request-lifecycle", "n": 10, "title": "Request lifecycle and error paths", "note": "Gateway filters, security, idempotency, validation, state machine, optimistic lock, outbox, and the 400/401/403/409/422/429 exits."}, {"file": "claim-lifecycle", "n": 11, "title": "Claim status lifecycle", "note": "Every claim status and the only moves allowed between them, enforced in the domain layer."}, {"file": "claim-transition-rules", "n": 12, "title": "What every status change does", "note": "State machine check, role check, then claim update, history row and outbox event in one transaction."}]}, {"id": "resilience", "title": "Fault tolerance", "diagrams": [{"file": "resilience-layers", "n": 13, "title": "Resilience4j protection layers", "note": "Bulkhead, time limiter, circuit breaker and retry around the payer call, all falling back to ELIGIBILITY_PENDING."}, {"file": "circuit-breaker-states", "n": 14, "title": "Circuit breaker states", "note": "CLOSED, OPEN after 50% failures, HALF_OPEN after 30 s, then back to CLOSED or OPEN."}, {"file": "eligibility-scenarios", "n": 15, "title": "Healthy, blip and outage scenarios", "note": "A healthy call, a blip saved by retry, and an outage where the circuit opens and the re-check job recovers later."}]}, {"id": "events", "title": "Events and messaging", "diagrams": [{"file": "outbox-dual-write", "n": 16, "title": "Why a transactional outbox", "note": "Two separate writes can lose an event; one transaction with an outbox row cannot."}, {"file": "outbox-publisher", "n": 17, "title": "Outbox publisher loop", "note": "Poll with FOR UPDATE SKIP LOCKED, publish keyed by aggregate, mark published, retry the rest next tick."}, {"file": "idempotent-consumer-dlt", "n": 18, "title": "Idempotent consumer and dead-letter topic", "note": "Duplicates are skipped by eventId; poison events go to the DLT after three retries."}, {"file": "user-ref-read-model", "n": 19, "title": "user_ref read model", "note": "claims-service keeps user names from users.changed events instead of calling user-service."}, {"file": "sse-notifications", "n": 20, "title": "Live notifications over SSE", "note": "A long-lived event stream through the gateway, keep-alives, and reconnect with Last-Event-ID."}]}, {"id": "patterns", "title": "Production patterns", "diagrams": [{"file": "cache-aside", "n": 21, "title": "Cache-aside with Redis", "note": "Hit, miss and load, eviction on admin edits, and falling back to the database when Redis is down."}, {"file": "idempotency-key", "n": 22, "title": "Idempotency keys", "note": "First call stores the response; a retry with the same key replays it instead of creating a second claim."}, {"file": "optimistic-locking", "n": 23, "title": "Optimistic locking", "note": "Two analysts edit one claim; the second gets 409 and a reload banner."}, {"file": "rate-limiting", "n": 24, "title": "Rate limiting at the gateway", "note": "Redis token bucket per user or IP, with a much stricter limit on login."}]}, {"id": "observability", "title": "Observability", "diagrams": [{"file": "observability-pipeline", "n": 25, "title": "Logs, metrics and traces pipeline", "note": "Where each signal goes in the dev container (otel-lgtm) and in Kubernetes (Prometheus, Loki, Tempo)."}, {"file": "distributed-trace", "n": 26, "title": "One trace across every service", "note": "traceparent carried over HTTP and Kafka so one trace ID shows all spans."}]}, {"id": "frontend", "title": "Frontend", "diagrams": [{"file": "frontend-routes", "n": 27, "title": "Layouts, routes and guards", "note": "Public layout with the landing page and the guarded app shell with lazy-loaded features."}, {"file": "ngxs-store-map", "n": 28, "title": "NgXs store map", "note": "Seven states, their plugins, and which screens read and dispatch to each."}, {"file": "ngxs-round-trip", "n": 29, "title": "One NgXs round trip", "note": "Component dispatches, state calls the API, patches state, and the signal re-renders the view."}, {"file": "user-journeys", "n": 30, "title": "User journeys by role", "note": "From the landing page to each role's daily screens."}, {"file": "landing-page-sections", "n": 31, "title": "Landing page sections", "note": "The ten sections of the public landing page, top to bottom."}, {"file": "new-claim-wizard", "n": 32, "title": "New claim wizard", "note": "Four steps, auto-saved drafts, and an idempotent submit that survives network errors."}, {"file": "status-change-ui", "n": 33, "title": "Status change from claim detail", "note": "Confirm dialog, API call, and the UI outcome for 200, 409, 422 and 403."}, {"file": "frontend-network-path", "n": 34, "title": "Frontend network path", "note": "One origin: Nginx serves the app, /api routes to the gateway, so no CORS and a strict cookie."}, {"file": "http-interceptors", "n": 35, "title": "HTTP interceptor chain", "note": "Correlation ID, auth token, idempotency key, loading, and error handling in order."}, {"file": "silent-refresh", "n": 36, "title": "Silent refresh and 401 retry", "note": "Refresh before expiry, one shared refresh for parallel 401s, logout if refresh fails."}, {"file": "ag-grid-paging", "n": 37, "title": "AG Grid paging over the search API", "note": "The Infinite Row Model asks for blocks of 100 rows; filters and sorts run on the server."}]}, {"id": "data", "title": "Data", "diagrams": [{"file": "database-ownership", "n": 38, "title": "Database per service", "note": "Each service owns one database; data crosses only through Kafka events."}, {"file": "erd-users-db", "n": 39, "title": "users_db schema", "note": "Users, roles, refresh tokens and the outbox."}, {"file": "erd-claims-db", "n": 40, "title": "claims_db schema", "note": "Claims, lines, diagnoses, history, notes, reference data, user_ref and saved views."}, {"file": "erd-eligibility-audit", "n": 41, "title": "eligibility_db and audit_db schemas", "note": "Coverage and checks; audit entries and processed events."}, {"file": "flyway-migrations", "n": 42, "title": "Schema changes with Flyway", "note": "One migration file travels from the dev container through CI to test, pre-prod and prod."}]}, {"id": "devenv", "title": "Dev environment", "diagrams": [{"file": "dev-container", "n": 43, "title": "Dev container layout", "note": "Laptop, workspace container, Compose services and Docker-in-Docker for Testcontainers and kind."}, {"file": "dev-container-startup", "n": 44, "title": "Dev container first start", "note": "What happens when you click Reopen in Container for the first time."}]}, {"id": "pipelines", "title": "Pipelines and environments", "diagrams": [{"file": "pipeline-overview", "n": 45, "title": "Commit to production", "note": "CI on PRs, automatic test, approved pre-prod, approved prod, and rollback."}, {"file": "pipeline-identity", "n": 46, "title": "Pipeline identity and secrets", "note": "OIDC to JFrog and AWS, a self-hosted runner for k3s, and no long-lived keys."}, {"file": "ci-pull-request", "n": 47, "title": "CI on every pull request", "note": "Path filters, backend matrix, frontend, image scan and chart lint gate every merge."}, {"file": "ci-ephemeral-env", "n": 48, "title": "Throwaway environment inside CI", "note": "Stretch: kind inside the runner, Helm install, Playwright e2e, then gone."}, {"file": "cd-test", "n": 49, "title": "CD to TEST", "note": "A new numbered snapshot image per changed service, pushed to JFrog and deployed to test automatically."}, {"file": "cd-test-timeline", "n": 50, "title": "One TEST deployment", "note": "GitHub Actions, JFrog, the self-hosted runner and k3s during one deploy."}, {"file": "release-preprod", "n": 51, "title": "Release candidate to PRE-PROD", "note": "Promote without rebuilding, approve, deploy by digest, then e2e and load gates."}, {"file": "release-prod", "n": 52, "title": "Release to PROD", "note": "Same digests as pre-prod, approval, OIDC to AWS, Helm on EKS, smoke tests."}, {"file": "rolling-update", "n": 53, "title": "Zero-downtime rolling update", "note": "Surge, readiness, preStop and graceful shutdown keep traffic flowing."}, {"file": "rollback", "n": 54, "title": "Rollback", "note": "Automatic with --atomic, or manual with rollback.yml; additive migrations keep old code working."}, {"file": "version-history", "n": 55, "title": "From Git history to versions", "note": "Every merge makes a snapshot; rc and final tags point at commits whose images already exist."}, {"file": "image-promotion", "n": 56, "title": "Life of one image", "note": "Built once, re-tagged rc and final with the same digest, deployed to test, pre-prod and prod."}, {"file": "k8s-test-preprod", "n": 57, "title": "TEST and PRE-PROD on k3s", "note": "Two namespaces on one EC2 instance, Traefik routes, shared operators and a self-hosted runner."}, {"file": "k8s-prod-eks", "n": 58, "title": "PROD on Amazon EKS", "note": "ALB, two replicas per service with HPA on claims, RDS for data, OIDC deploys."}]}];
+  var groupsNav = document.getElementById('groups');
+  var diagramsNav = document.getElementById('diagrams');
+  var frame = document.getElementById('frame');
+  var note = document.getElementById('note');
+  var openLink = document.getElementById('open');
+  function findByFile(file) {
+    for (var i = 0; i < GROUPS.length; i++)
+      for (var j = 0; j < GROUPS[i].diagrams.length; j++)
+        if (GROUPS[i].diagrams[j].file === file) return { g: GROUPS[i], d: GROUPS[i].diagrams[j] };
+    return null;
+  }
+  function showDiagram(g, d, push) {
+    Array.prototype.forEach.call(groupsNav.children, function (b) { b.classList.toggle('active', b.dataset.id === g.id); });
+    diagramsNav.innerHTML = '';
+    g.diagrams.forEach(function (x) {
+      var b = document.createElement('button');
+      b.textContent = String(x.n).padStart(2, '0') + ' · ' + x.title;
+      b.dataset.file = x.file;
+      b.classList.toggle('active', x.file === d.file);
+      b.addEventListener('click', function () { showDiagram(g, x, true); });
+      diagramsNav.appendChild(b);
+    });
+    var src = 'architecture/' + d.file + '.html';
+    frame.src = src;
+    openLink.href = src;
+    note.textContent = d.note;
+    if (push) history.replaceState(null, '', '#' + d.file);
+  }
+  GROUPS.forEach(function (g) {
+    var b = document.createElement('button');
+    b.textContent = g.title;
+    b.dataset.id = g.id;
+    b.addEventListener('click', function () { showDiagram(g, g.diagrams[0], true); });
+    groupsNav.appendChild(b);
+  });
+  var start = findByFile(location.hash.slice(1));
+  if (start) showDiagram(start.g, start.d, false); else showDiagram(GROUPS[0], GROUPS[0].diagrams[0], false);
+</script>
+</body>
+</html>

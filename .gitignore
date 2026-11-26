@@ -1,0 +1,6 @@
+.archify/
+.claude/settings.local.json
+skills-lock.json
+node_modules/
+.DS_Store
+*.finalize-summary.json
