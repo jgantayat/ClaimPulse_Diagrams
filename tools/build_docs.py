@@ -27,6 +27,10 @@ def mermaid_svg(diagram, index_in_file):
     return f"docs/mermaid/svg/{Path(src).stem}-{index_in_file}.svg"
 
 
+def has_archify(diagram):
+    return (DOCS / "architecture" / f"{diagram['file']}.html").exists()
+
+
 def all_diagrams():
     seen = {}
     for g in MANIFEST["groups"]:
@@ -37,12 +41,16 @@ def all_diagrams():
 
 
 def build_index():
-    groups_js = []
-    for g in MANIFEST["groups"]:
-        groups_js.append({
-            "id": g["id"], "title": g["title"],
-            "diagrams": [{"file": d["file"], "n": d["n"], "title": d["title"], "note": d["note"]} for d in g["diagrams"]],
+    groups_js = {}
+    for g, d, k in all_diagrams():
+        group = groups_js.setdefault(g["id"], {"id": g["id"], "title": g["title"], "diagrams": []})
+        group["diagrams"].append({
+            "file": d["file"], "n": d["n"], "title": d["title"], "note": d["note"],
+            # Until its Archify HTML exists, a tab shows the Mermaid SVG instead of a 404.
+            "src": f"architecture/{d['file']}.html" if has_archify(d) else mermaid_svg(d, k).removeprefix("docs/"),
+            "ready": has_archify(d),
         })
+    groups_js = list(groups_js.values())
     data = json.dumps(groups_js, ensure_ascii=False)
     page = TEMPLATE.replace("__DATA__", data)
     (DOCS / "architecture-flow.html").write_text(page)
@@ -73,20 +81,21 @@ def build_readme_block():
             pass
         for _, d, k in [x for x in all_diagrams() if x[0] is g]:
             archify_preview = DOCS / "architecture" / "previews" / f"{d['file']}.svg"
-            if archify_preview.exists():
-                img = f"docs/architecture/previews/{d['file']}.svg"
-                tag = ""
-            else:
-                img = mermaid_svg(d, k)
-                tag = " · _Mermaid preview until the Archify version is generated_"
             src_path, anchor = d["source"].split("#")
-            live = f"{BASE}/architecture/{d['file']}.html"
+            mermaid = f"docs/mermaid/{src_path}#{anchor}"
             out.append(f"#### {d['n']:02d} · {d['title']}")
             out.append(f"{d['note']}")
             out.append("")
-            out.append(f"[![{d['title']}]({img})]({live})")
-            out.append("")
-            out.append(f"[Open interactive diagram]({live}) · [Mermaid source](docs/mermaid/{src_path}#{anchor}){tag}")
+            if has_archify(d) and archify_preview.exists():
+                live = f"{BASE}/architecture/{d['file']}.html"
+                out.append(f"[![{d['title']}](docs/architecture/previews/{d['file']}.svg)]({live})")
+                out.append("")
+                out.append(f"[Open interactive diagram]({live}) · [Mermaid source]({mermaid})")
+            else:
+                # No Pages link until the Archify HTML exists, so the README never points at a 404.
+                out.append(f"[![{d['title']}]({mermaid_svg(d, k)})]({mermaid})")
+                out.append("")
+                out.append(f"[Mermaid source]({mermaid}) · _Mermaid preview; the interactive Archify version is not generated yet_")
             out.append("")
     return "\n".join(out)
 
@@ -106,6 +115,16 @@ TEMPLATE = r"""<!doctype html>
 <meta charset="utf-8">
 <title>ClaimPulse — Architecture &amp; Flow Diagrams</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Archify diagrams open in "Still" unless the shared 'archify-motion' preference says 'live'.
+  // Start first-time visitors in Live once; a later choice of Still in any diagram is kept.
+  try {
+    if (!localStorage.getItem('claimpulse-motion-default')) {
+      localStorage.setItem('archify-motion', 'live');
+      localStorage.setItem('claimpulse-motion-default', '1');
+    }
+  } catch (_) {}
+</script>
 <style>
   :root { --bg:#0b0f1a; --panel-bg:#11182a; --border:#243049; --text:#e8edf7; --muted:#93a0bf; --accent:#5b8def; --accent-ink:#0b0f1a; }
   @media (prefers-color-scheme: light) {
@@ -126,6 +145,7 @@ TEMPLATE = r"""<!doctype html>
   nav button:hover { border-color:var(--accent); }
   nav button.active { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
   nav.diagrams button { font-weight:500; font-size:0.78rem; }
+  nav.diagrams button.pending { opacity:.6; border-style:dashed; }
   .panel-note { padding:10px 24px; font-size:0.8rem; color:var(--muted); border-bottom:1px solid var(--border); display:flex; gap:16px; align-items:center; }
   .panel-note a { color:var(--accent); white-space:nowrap; }
   main { flex:1 1 auto; position:relative; min-height:0; }
@@ -168,13 +188,14 @@ TEMPLATE = r"""<!doctype html>
       b.textContent = String(x.n).padStart(2, '0') + ' · ' + x.title;
       b.dataset.file = x.file;
       b.classList.toggle('active', x.file === d.file);
+      b.classList.toggle('pending', !x.ready);
+      if (!x.ready) b.title = 'Mermaid preview; interactive version not generated yet';
       b.addEventListener('click', function () { showDiagram(g, x, true); });
       diagramsNav.appendChild(b);
     });
-    var src = 'architecture/' + d.file + '.html';
-    frame.src = src;
-    openLink.href = src;
-    note.textContent = d.note;
+    frame.src = d.src;
+    openLink.href = d.src;
+    note.textContent = d.ready ? d.note : d.note + ' (Mermaid preview; interactive version not generated yet.)';
     if (push) history.replaceState(null, '', '#' + d.file);
   }
   GROUPS.forEach(function (g) {
