@@ -43,6 +43,14 @@ Then, once (or after each group):
 6. Run `python3 tools/build_docs.py`. It rebuilds `docs/architecture-flow.html` (tabbed viewer), `docs/architecture/MANIFEST.md` and the diagram section of `README.md`, switching each README preview from the Mermaid SVG to the Archify SVG once it exists.
 7. Commit per group with a conventional message, e.g. `docs(architecture): add Archify diagrams for authentication`.
 
+### Diagram style (set by the Overview rebuild; follow it for every group)
+
+- **Readable first.** Archify scales the canvas to the page width, so keep Architecture canvases around 1100–1300px wide and grow downward instead of sideways. A 1480px-wide map rendered 7px text.
+- **Labels say what happens** (`GET /api/v1/public/stats`, `POST /eligibility/checks`, `users.changed via outbox`), not just `route`.
+- **Source passports.** Set `meta.repository` to this repo at the latest *pushed* commit (`url` `https://github.com/jgantayat/ClaimPulse_Diagrams`, `provider` `github`, `link_mode` `web`) and give every node `sources` pointing at the roadmap or Mermaid lines it comes from. Run `finalize` with `--repo-root .`.
+- **Cards tell the flows.** One card per flow a reader should trace, ending with a `Try ROUTE: A → B` hint for the viewer's ROUTE probe. Archify 3.1 accepts `meta.views` but doesn't render them, so don't use them.
+- **Rebuilding an existing diagram:** use a new `.archify/` folder and pass `--out-dir <folder>/review-<n>`; otherwise `browser-check` refuses to overwrite the earlier run's evidence.
+
 ### Consistency rules across all 58 diagrams
 
 - **Same names everywhere:** `gateway`, `user-service`, `claims-service`, `eligibility-service`, `audit-service`, `web`; databases `users_db`, `claims_db`, `eligibility_db`, `audit_db`; topics `users.changed`, `claims.status-changed`, `*.DLT`.
