@@ -34,23 +34,23 @@ This repo holds only design material. The application code lives in its own repo
 #### 01 · System context
 Every building block of ClaimPulse and who talks to whom: browser, gateway, five services, databases, Redis, Kafka, observability.
 
-[![System context](docs/mermaid/svg/01-system-context-1.svg)](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/system-context.html)
+[![System context](docs/architecture/previews/system-context.svg)](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/system-context.html)
 
-[Open interactive diagram](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/system-context.html) · [Mermaid source](docs/mermaid/01-overview/01-system-context.md#01--system-context) · _Mermaid preview until the Archify version is generated_
+[Open interactive diagram](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/system-context.html) · [Mermaid source](docs/mermaid/01-overview/01-system-context.md#01--system-context)
 
 #### 02 · Microservice communication
 Every REST route and Kafka topic between the five services; JWKS keys are cached, not called per request.
 
-[![Microservice communication](docs/mermaid/svg/02-microservices-communication-1.svg)](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/service-communication.html)
+[![Microservice communication](docs/architecture/previews/service-communication.svg)](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/service-communication.html)
 
-[Open interactive diagram](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/service-communication.html) · [Mermaid source](docs/mermaid/01-overview/02-microservices-communication.md#21-communication-map) · _Mermaid preview until the Archify version is generated_
+[Open interactive diagram](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/service-communication.html) · [Mermaid source](docs/mermaid/01-overview/02-microservices-communication.md#21-communication-map)
 
 #### 03 · One action end to end: approve a claim
 An approval travels gateway, claims-service, one DB transaction with the outbox, Kafka, audit-service and SSE to other browsers.
 
-[![One action end to end: approve a claim](docs/mermaid/svg/02-microservices-communication-2.svg)](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/approve-claim-sequence.html)
+[![One action end to end: approve a claim](docs/architecture/previews/approve-claim-sequence.svg)](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/approve-claim-sequence.html)
 
-[Open interactive diagram](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/approve-claim-sequence.html) · [Mermaid source](docs/mermaid/01-overview/02-microservices-communication.md#22-one-action-end-to-end-an-analyst-approves-a-claim) · _Mermaid preview until the Archify version is generated_
+[Open interactive diagram](https://jgantayat.github.io/ClaimPulse_Diagrams/architecture/approve-claim-sequence.html) · [Mermaid source](docs/mermaid/01-overview/02-microservices-communication.md#22-one-action-end-to-end-an-analyst-approves-a-claim)
 
 ### 2️⃣ Authentication
 

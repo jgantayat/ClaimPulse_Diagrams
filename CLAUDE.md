@@ -1,4 +1,22 @@
-# CLAUDE.md · ClaimPulse architecture repo
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+Design material only for ClaimPulse (plan, Mermaid diagrams, Archify HTML diagrams, GitHub Pages viewer). There is no application code, no tests and no lint; the app lives in a separate repo. Served on GitHub Pages from `docs/` at `https://jgantayat.github.io/ClaimPulse_Diagrams` (`pagesBase` in the manifest).
+
+The only build step is `python3 tools/build_docs.py` (stdlib only, run from the repo root). It reads `docs/architecture/manifest.json` and regenerates:
+
+- `docs/architecture-flow.html` (tabbed viewer; its template is embedded in the script)
+- `docs/architecture/MANIFEST.md`
+- the block between `<!-- DIAGRAMS:START -->` and `<!-- DIAGRAMS:END -->` in `README.md`
+
+Don't hand-edit any of those; change the manifest or the script and rebuild. To add, rename or reorder a diagram, edit `manifest.json`.
+
+README previews use `docs/architecture/previews/<file>.svg` when it exists. Otherwise they fall back to `docs/mermaid/svg/<mermaid-md-stem>-<k>.svg`, where `k` is the diagram's position among manifest entries that share the same Mermaid source file. So manifest order within one source file has to match the order of the Mermaid blocks in that file.
+
+## Background
 
 You are continuing work that started in a claude.ai session with Jay (Janmajaya Gantayat, goes by **Jay**), a Java full-stack developer with about 5 years' experience (Spring Boot, Angular, AWS). Read `docs/handoff/context.md` first: it has every decision made so far. The complete plan is `docs/plan/claimpulse-roadmap.md`.
 
@@ -18,7 +36,7 @@ For every entry, in manifest order:
 2. Author a fresh Archify candidate of the manifest's `type` (Archify reads Mermaid for meaning; do not copy Mermaid styling). Use Archify's working folder convention (`.archify/<type>-<slug>-<timestamp>/`); `.archify/` is gitignored.
 3. Set `meta.output` so the delivered HTML lands at `docs/architecture/<file>.html`. Title = manifest `title`; subtitle = manifest `note`.
 4. Run Archify `finalize` with `--quality showcase` (use `standard` for the dense ERDs 39–41 if Archify recommends it). Repair failures as Archify's delivery contract says.
-5. Export a static preview: `node <archify-skill-dir>/bin/export-svg.mjs docs/architecture/<file>.html docs/architecture/previews/<file>.svg light`.
+5. Export a static preview: `node tools/export_preview.mjs docs/architecture/<file>.html docs/architecture/previews/<file>.svg light` (drives the viewer's own Export → SVG light in headless Chrome; Archify 3.1 has no CLI SVG exporter).
 
 Then, once (or after each group):
 

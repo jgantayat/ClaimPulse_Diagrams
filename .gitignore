@@ -4,3 +4,6 @@ skills-lock.json
 node_modules/
 .DS_Store
 *.finalize-summary.json
+*.finalize.json
+*.browser-check.json
+*.delivery.json
